@@ -12,7 +12,7 @@ iloc全体での統一された依存関係更新管理を提供する共有Reno
 - **技術固有最適化**: Go、Terraform、Hugo向けの専用更新戦略
 - **レビュー必須**: 全更新をPR経由の手動マージにし、インフラへの無レビュー適用を防ぐ
 - **更新スケジュール**: Asia/Tokyo で毎月1日にまとめて実行（脆弱性のみ即時）
-- **サプライチェーン攻撃対策**: Digest Pinning + 脆弱性アラート自動対応
+- **サプライチェーン攻撃対策**: Digest Pinning + 公開直後の版を寝かせる + 脆弱性アラート自動対応
 
 ## 🔒 サプライチェーン攻撃対策
 
@@ -46,9 +46,25 @@ iloc全体での統一された依存関係更新管理を提供する共有Reno
 >
 > GitHub Actions は datasource が `github-tags` で `helpers:pinGitHubActionDigests` が担当しているため、digest 固定はそのまま有効です。
 
-### GitHub Actions Digest Pinning（`helpers:pinGitHubActionDigests`）
+### GitHub Actions Digest Pinning（`helpers:pinGitHubActionDigestsToSemver`）
 
 GitHub Actionsのアクション参照に特化したdigest pinning。全ワークフローで自動適用。
+
+コメントは `# v6` ではなく `# v6.3.2` の細かい版にします。`# v6` だと更新が「digest の差し替え」になり、リリース日時が取れず、下の `minimumReleaseAge` が効きません（永久に保留になる）。
+
+### 公開直後の版を取り込まない（`minimumReleaseAge`）
+
+乗っ取られた版は公開から数日で見つかって取り下げられることが多いため、一定期間寝かせてから PR を出します。寝かせ中の版があるときは、寝かせ終わった中で一番新しい版を提案します。
+
+| 対象 | 期間 |
+|---|---|
+| GitHub Actions・Go の依存（gomod） | 7日 |
+| 上記以外 | 3日 |
+| 自社の `go-common` | 待たない |
+| 脆弱性の修正 | 待たない |
+
+> [!IMPORTANT]
+> リリース日時が取れない版は、Renovate の既定（`minimumReleaseAgeBehaviour: timestamp-required`）では**永久に保留**になります。Docker イメージの digest だけの更新がこれに当たるため、`docker` datasource だけ `timestamp-optional` にして通しています。新しい種類の依存を足したら、dry-run で保留のままにならないか確かめてください。
 
 ### 脆弱性アラート自動対応（`vulnerabilityAlerts`）
 
