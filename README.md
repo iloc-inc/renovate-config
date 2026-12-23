@@ -52,6 +52,8 @@ GitHub Actionsのアクション参照に特化したdigest pinning。全ワー�
 
 コメントは `# v6` ではなく `# v6.3.2` の細かい版にします。`# v6` だと更新が「digest の差し替え」になり、リリース日時が取れず、下の `minimumReleaseAge` が効きません（永久に保留になる）。
 
+更新はリポごとに1本の PR（`GitHub Actions`）にまとめます。メジャー更新は Renovate の既定で別の PR（`major-github-actions`）になります。HashiCorp のアクション（setup-terraform）は「マージしないで止める」運用のため、別の PR（`HashiCorp Actions`）に分けています。
+
 ### 公開直後の版を取り込まない（`minimumReleaseAge`）
 
 乗っ取られた版は公開から数日で見つかって取り下げられることが多いため、一定期間寝かせてから PR を出します。寝かせ中の版があるときは、寝かせ終わった中で一番新しい版を提案します。
