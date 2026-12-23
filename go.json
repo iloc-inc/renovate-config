@@ -64,6 +64,7 @@
       "matchManagers": ["gomod"],
       "matchPackageNames": ["/^github\\.com\\/iloc-inc\\/go-common/"],
       "groupName": "go-common",
+      "minimumReleaseAge": null,
       "semanticCommitType": "fix",
       "semanticCommitScope": "deps"
     },

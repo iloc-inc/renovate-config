@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigestsToSemver"],
   "timezone": "Asia/Tokyo",
   "schedule": ["before 3am on the first day of the month"],
   "labels": ["dependencies"],
@@ -9,8 +9,10 @@
   "automerge": false,
   "semanticCommits": "enabled",
   "pinDigests": true,
+  "minimumReleaseAge": "3 days",
   "vulnerabilityAlerts": {
     "enabled": true,
+    "minimumReleaseAge": null,
     "labels": ["security"],
     "schedule": ["at any time"]
   },
@@ -19,6 +21,16 @@
       "description": "github-releases 由来のツールバージョン（.terraform-version、tflintのruleset、setup-python の python-version 等）はタグが v プレフィックス付きのため digest 解決に必ず失敗し、pinDigests を効かせると更新そのものが捨てられる。GitHub Actions は datasource が github-tags で helpers:pinGitHubActionDigests が担当しているため影響しない",
       "matchDatasources": ["github-releases"],
       "pinDigests": false
+    },
+    {
+      "description": "GitHub Actions は CI の権限で動き、Go の依存はビルドに入るため、乗っ取られた版が取り下げられるのを長めに待つ",
+      "matchManagers": ["github-actions", "gomod"],
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "description": "Docker イメージの digest だけの更新（同じタグの作り直し）はリリース日時が取れず、既定の timestamp-required だと永久に保留になる。日時が取れる版の更新は待ち、取れないものは通す",
+      "matchDatasources": ["docker"],
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
     }
   ]
 }
