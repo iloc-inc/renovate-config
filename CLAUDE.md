@@ -18,7 +18,7 @@
 
 #### 💬 コミュニケーション
 - **説明・解説**: 日本語で記述（設定説明・エラー解説・調査結果等）
-- **コミットメッセージ**: 日本語で記述（例: `feat: Go依存関係の自動マージ条件を追加`）
+- **コミットメッセージ**: 日本語で記述（例: `feat: GitHub Actions の更新をリポごとに1本の PR にまとめる`）
   - Conventional Commitsのプレフィックスは英語: `feat:`, `fix:`, `docs:` 等
 - **PR（Pull Request）**: 日本語で記述（タイトル・説明・要約等）
 
@@ -47,7 +47,7 @@
 - **JSON構文チェックのスキップ**: 必ずバリデーション実行
 
 #### ✅ PR作成時のポイント
-- **タイトル**: 日本語で簡潔に（例: 「Terraform自動マージ条件を厳格化」）
+- **タイトル**: 日本語で簡潔に（例: 「Terraform providers の更新を3日寝かせる」）
 - **本文**: 変更概要、影響範囲、設定の意図を日本語で記載
 - **ラベル/Assignee**: 必要に応じて設定（ユーザーの指示があれば）
 
@@ -75,8 +75,8 @@ renovate-config/
 
 - **DRY原則**: 共通設定をdefault.jsonに集約、技術固有設定を分離
 - **一元管理**: 全プロジェクトで統一されたポリシー適用
-- **タイムゾーン最適化**: Asia/Tokyo営業時間に最適化されたスケジュール
-- **安全性**: 重要度に応じた自動/手動マージ戦略
+- **まとめて月1回**: Asia/Tokyo で毎月1日にまとめて PR を作る（脆弱性のみ即時）
+- **安全性**: 自動マージは使わず、すべて手動でレビュー・マージする
 
 ## 💻 Renovate設定開発ルール
 
@@ -92,8 +92,7 @@ renovate-config/
     {
       "description": "ルールの説明を日本語で記載",
       "matchManagers": ["対象マネージャー"],
-      "matchUpdateTypes": ["更新タイプ"],
-      "automerge": true/false
+      "groupName": "PR をまとめる単位"
     }
   ]
 }
@@ -110,65 +109,42 @@ renovate-config/
 jq . default.json
 
 # Renovate設定検証（renovate-config-validator）
-renovate-config-validator default.json
+npx --yes --package renovate renovate-config-validator default.json
 ```
 
 ### 自動化戦略
 
-#### 自動マージ条件
-- **パッチ更新**: セキュリティ・バグ修正（`patch`）
-- **Go依存関係**: テスト通過後の全更新
-- **AWS SDKパッチ**: AWS SDK v2のパッチ更新
+#### マージ方針: すべて手動
+- `default.json` が `"automerge": false`。上書きして `true` にしているプリセットは無い
+- `infra` / `security-infra` は main へのマージで `terraform apply` が走るため、Terraform 関連は今後も自動マージしない
 
-```json
-{
-  "packageRules": [
-    {
-      "description": "Go依存関係の自動マージ（テスト通過後）",
-      "matchManagers": ["gomod"],
-      "automerge": true,
-      "automergeType": "pr",
-      "requiredStatusChecks": ["test"]
-    }
-  ]
-}
-```
+#### サプライチェーン対策（`default.json`）
+- **`minimumReleaseAge`**: 既定は `3 days`。GitHub Actions と Go（`gomod`）は `7 days`
+  - 例外: 自社の `go-common` は `null`（待たない。`go.json`）
+  - Docker の digest だけの更新はリリース日時が取れないため `minimumReleaseAgeBehaviour: timestamp-optional`
+- **digest 固定**: `pinDigests: true` と `helpers:pinGitHubActionDigestsToSemver`
+  - `github-releases` 由来（`.terraform-version`、tflint ruleset 等）は digest 解決に失敗して更新が捨てられるため `pinDigests: false`
 
-#### 手動レビュー条件
-- **メジャーバージョン**: 破壊的変更の可能性
-- **Terraformメジャー**: インフラへの影響大
-- **Hugo更新**: サイト生成ロジック変更
-
-```json
-{
-  "packageRules": [
-    {
-      "description": "Terraformメジャーバージョンは手動レビュー",
-      "matchManagers": ["terraform"],
-      "matchUpdateTypes": ["major"],
-      "automerge": false
-    }
-  ]
-}
-```
+#### PR のまとめ方
+- GitHub Actions はリポごとに1本（`groupName: "GitHub Actions"`）
+- HashiCorp のアクション（`hashicorp/**`）は別の1本（`groupName: "HashiCorp Actions"`）。マージしないで止める運用のため混ぜない
 
 ### スケジューリング戦略
 
 #### タイムゾーン設定
 - **タイムゾーン**: `Asia/Tokyo`
-- **実行時間**: 平日朝8時前（`before 8am on Monday through Friday`）
-- **意図**: 営業時間開始前にPR作成、日中にレビュー
+- **実行時間**: 毎月1日 3時前（`before 3am on the first day of the month`）
+- **意図**: 更新 PR を月1回にまとめ、レビューと CI の回数を抑える
 
 ```json
 {
   "timezone": "Asia/Tokyo",
-  "schedule": ["before 8am on Monday through Friday"]
+  "schedule": ["before 3am on the first day of the month"]
 }
 ```
 
-#### スケジュール調整
-- **緊急度高**: `at any time`（セキュリティアップデート）
-- **緊急度低**: `monthly`（マイナー更新）
+#### 例外
+- **脆弱性アラート**: `vulnerabilityAlerts` は `schedule: ["at any time"]`・`minimumReleaseAge: null` で即時に PR を作り、`security` ラベルを付ける
 
 ## 🔧 技術固有設定
 
@@ -176,41 +152,48 @@ renovate-config-validator default.json
 
 #### 対象ファイル
 - `.go-version`: Go本体バージョン
-- `go.mod`: Go依存関係
-- `.golangci.yml`: Linterバージョン
+- `go.mod`: `go` / `toolchain` ディレクティブと Go依存関係
+- `go.work`: `toolchain` ディレクティブ
+- `docker-compose.yml` / `docker-compose.yaml`: golangci-lint のイメージタグ
+- `.github/workflows/`: golangci-lint の `version` 入力
 
 #### 特徴
-- 全更新を自動マージ（テスト通過後）
-- 高頻度更新に対応
+- すべて手動マージ（自動マージは無い）
+- PR は「go version」「go-common」「Go dependencies」「golangci-lint dependencies」にまとめる
+- `postUpdateOptions: ["gomodTidy"]` で更新後に `go mod tidy` を実行
+- 自社の `go-common` は寝かせず（`minimumReleaseAge: null`）、`fix(deps):` で PR を作る
 
 ### Hugo設定（hugo.json）
 
 #### 対象環境
-- Netlify: `netlify.toml`の`HUGO_VERSION`
-- GitHub Actions: `.github/workflows/`の`hugo-version`
+- GitHub Actions: `.github/workflows/` の `hugo-version`（actions-hugo の入力）
+- Hugo themes: `themes/**` の git submodules
 
 #### 特徴
-- メジャー更新は手動レビュー
-- サイト生成への影響を慎重に評価
+- すべて手動マージ（`automerge: false`）
+- Hugo CLI は RC/β を除外し（`ignoreUnstable`）、minor と patch を別 PR にする
+- themes はまとめて1本の PR
 
 ### Terraform設定（terraform.json）
 
 #### 対象リソース
-- Terraform本体バージョン
-- AWSプロバイダー（`hashicorp/aws`）
-- その他プロバイダー
+- Terraform providers（`terraform-provider`）・modules（`terraform-module`）
+- `required_version`（Terraform 本体の制約）
+- `.terraform-version`（tfenv）
+- GitHub Actions の `tflint_version`
+- `.tflint.hcl` の ruleset プラグイン
 
 #### 特徴
-- パッチのみ自動マージ
-- メジャー/マイナーは手動レビュー
-- インフラ変更の影響を慎重に評価
+- すべて手動マージ（main へのマージが本番 apply を意味するため）
+- providers・modules・core version・toolchain・tflint plugins ごとに PR をまとめる
+- providers と tflint plugins は `minimumReleaseAge: 3 days`
 
 ## 🔒 セキュリティベストプラクティス
 
 ### 脆弱性対応
-- **自動パッチ**: セキュリティアップデートは最優先
+- **最優先**: セキュリティアップデートはスケジュールを待たない
 - **アラート連携**: GitHub Security Alertsと連携
-- **迅速対応**: 検出後即座にPR作成
+- **迅速対応**: 検出後即座にPR作成（`security` ラベル）。マージは手動
 
 ### 権限管理
 - **最小権限**: Renovate Botに必要最小限の権限のみ付与
@@ -219,7 +202,6 @@ renovate-config-validator default.json
 
 ### テスト要件
 - **CI/CD統合**: 全PRで自動テスト実行
-- **マージ条件**: テスト通過を自動マージの必須条件に設定
 - **ロールバック**: 問題発生時の即座のロールバック体制
 
 ## 🚀 運用ワークフロー
@@ -232,13 +214,13 @@ renovate-config-validator default.json
 jq . default.json
 
 # 設定バリデーション
-renovate-config-validator default.json
+npx --yes --package renovate renovate-config-validator default.json
 ```
 
 #### 2. テストプロジェクトでの検証
 - テスト用リポジトリで設定を適用
 - Renovate Botの動作確認
-- PR作成・自動マージ動作の検証
+- PR作成の動作確認
 
 #### 3. 本番適用
 - PR作成 → レビュー → マージ
@@ -250,9 +232,9 @@ renovate-config-validator default.json
 - **原因**: スケジュール設定、権限不足、Renovate Bot無効化
 - **確認**: Renovate Dashboardログ、リポジトリ設定、Bot権限
 
-#### マージ失敗
+#### CI失敗
 - **原因**: テスト失敗、依存関係競合、CI/CD障害
-- **確認**: CI/CDログ、依存関係ツリー、マージ条件設定
+- **確認**: CI/CDログ、依存関係ツリー
 
 #### 設定未適用
 - **原因**: JSON構文エラー、継承パス誤り、設定競合
@@ -262,15 +244,14 @@ renovate-config-validator default.json
 
 #### 定期確認項目
 - Renovate Dashboard（PRステータス）
-- 自動マージ成功率
 - セキュリティアラート対応時間
 - 未マージPRの滞留状況
 
 ## 📚 参考ドキュメント
 
-プロジェクト全体の設計・アーキテクチャは [`company-ai-strategy/`](../../company-ai-strategy/) を参照：
+プロジェクト全体の設計・アーキテクチャは [`company-ai-strategy/`](../company-ai-strategy/) を参照：
 
-- [`renovate.md`](../../company-ai-strategy/renovate.md): 依存関係管理システム全体像
+- [`projects/renovate.md`](../company-ai-strategy/projects/renovate.md): 依存関係管理システム全体像
 
 ---
 
