@@ -12,13 +12,12 @@
   ],
   "packageRules": [
     {
-      "description": "Terraform providers: 手動。PRはまとめる。新着直後はPR作成を遅らせる＋lockfile更新",
+      "description": "Terraform providers: 手動。PRはまとめる。新着直後はPR作成を遅らせる（.terraform.lock.hcl は terraform manager が既定で更新する）",
       "matchManagers": ["terraform"],
       "matchDatasources": ["terraform-provider"],
       "groupName": "terraform providers",
       "labels": ["terraform", "provider"],
       "minimumReleaseAge": "3 days",
-      "postUpdateOptions": ["terraformLockFile"],
       "rangeStrategy": "bump",
       "automerge": false
     },
