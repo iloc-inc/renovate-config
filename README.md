@@ -76,7 +76,7 @@ GitHubのセキュリティアドバイザリと連携し、脆弱性が検出�
 
 - **`default.json`**: 全プロジェクト共通（Asia/Tokyoタイムゾーン、毎月1日スケジュール、サプライチェーン攻撃対策）
 - **`go.json`**: Go専用（.go-version、go.mod、golangci-lint管理）
-- **`hugo.json`**: Hugo専用（Netlify/GitHub Actions版本管理）
+- **`hugo.json`**: Hugo専用（GitHub Actions の hugo-version、themes の git submodules）
 - **`terraform.json`**: Terraform専用（provider、core/toolchainバージョン、tflint、tflintプラグイン）
 
 ## ⚡ 自動化戦略
@@ -158,7 +158,7 @@ GitHubのセキュリティアドバイザリと連携し、脆弱性が検出�
 | `default` | 全プロジェクト | タイムゾーン、スケジュール、サプライチェーン対策 |
 | `go` | martify, edinet-feeder, go-common | .go-version、go.mod、golangci-lint |
 | `terraform` | infra, security-infra | AWS provider、バージョン制約 |
-| `hugo` | company-site | Netlify/GitHub Actions版本管理 |
+| `hugo` | company-site | GitHub Actions の hugo-version、themes |
 
 ## 🔧 プロジェクト固有のカスタマイズ
 
