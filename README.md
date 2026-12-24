@@ -75,7 +75,7 @@ GitHubのセキュリティアドバイザリと連携し、脆弱性が検出�
 ## 設定ファイル
 
 - **`default.json`**: 全プロジェクト共通（Asia/Tokyoタイムゾーン、毎月1日スケジュール、サプライチェーン攻撃対策）
-- **`go.json`**: Go専用（.go-version、go.mod、golangci-lint管理）
+- **`go.json`**: Go専用（.go-version、go.mod、golangci-lint管理）。PR は「go version」（Go 本体＋Dockerfile の `golang` イメージ）と「Go dependencies」（`go-common` を含む Go の依存）にまとめる
 - **`hugo.json`**: Hugo専用（GitHub Actions の hugo-version、themes の git submodules）
 - **`terraform.json`**: Terraform専用（provider、core/toolchainバージョン、tflint、tflintプラグイン）
 

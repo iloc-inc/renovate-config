@@ -159,9 +159,12 @@ npx --yes --package renovate renovate-config-validator default.json
 
 #### 特徴
 - すべて手動マージ（自動マージは無い）
-- PR は「go version」「go-common」「Go dependencies」「golangci-lint dependencies」にまとめる
+- PR は「go version」「Go dependencies」「golangci-lint dependencies」にまとめる
+  - 「go version」: `.go-version`・`go.mod`/`go.work` の Go 本体と、Dockerfile の `golang` イメージ。Go 本体とイメージは常に一緒に上げる。タグ更新があるときは、古いタグの digest 更新は同じブランチ内で捨てられる（`Ignoring upgrade collision`）
+  - 「Go dependencies」: `go-common` を含む gomod の依存すべて。別の PR にすると go.mod/go.sum が必ず衝突する（#45）
 - `postUpdateOptions: ["gomodTidy"]` で更新後に `go mod tidy` を実行
-- 自社の `go-common` は寝かせず（`minimumReleaseAge: null`）、`fix(deps):` で PR を作る
+- 自社の `go-common` は寝かせない（`minimumReleaseAge: null`）。同じ PR の他の依存が寝かせ中でも go-common は入る
+- PR のプレフィックスは `config:recommended` の既定で、gomod の依存（depType `require`）は `fix(deps):`、Go 本体・イメージは `chore(deps):`
 
 ### Hugo設定（hugo.json）
 
