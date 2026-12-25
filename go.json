@@ -56,22 +56,27 @@
 
   "packageRules": [
     {
+      "description": "Go 本体（.go-version・go.mod・go.work）。Dockerfile の golang イメージも同じ PR にする（下のルール）",
       "matchDepNames": ["go"],
       "matchDatasources": ["golang-version"],
       "groupName": "go version"
     },
     {
-      "matchManagers": ["gomod"],
-      "matchPackageNames": ["/^github\\.com\\/iloc-inc\\/go-common/"],
-      "groupName": "go-common",
-      "minimumReleaseAge": null,
-      "semanticCommitType": "fix",
-      "semanticCommitScope": "deps"
+      "description": "Dockerfile の golang イメージは Go 本体と常に一緒に上げるので同じ PR にする。同じグループに入れると、タグ更新があるときは古いタグの digest 更新が同じブランチ内で捨てられ（Ignoring upgrade collision）、タグ更新だけが残る",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["golang"],
+      "groupName": "go version"
     },
     {
+      "description": "Go の依存は go-common も含めて1本の PR にする。別の PR だと、どちらも go.mod/go.sum を書き換えるため、片方をマージするともう片方が衝突する（#45）",
       "matchManagers": ["gomod"],
-      "matchPackageNames": ["!/^github\\.com\\/iloc-inc\\/go-common/"],
       "groupName": "Go dependencies"
+    },
+    {
+      "description": "自社の go-common は寝かせない（default.json の gomod 7日待ちの例外）。同じ PR の他の依存が寝かせ中でも、go-common の更新は先に入る",
+      "matchManagers": ["gomod"],
+      "matchPackageNames": ["/^github\\.com\\/iloc-inc\\/go-common/"],
+      "minimumReleaseAge": null
     },
     {
       "matchManagers": ["custom.regex"],
