@@ -252,9 +252,8 @@ npx --yes --package renovate renovate-config-validator default.json
 
 ## 📚 参考ドキュメント
 
-プロジェクト全体の設計・アーキテクチャは [`company-ai-strategy/`](../company-ai-strategy/) を参照：
-
-- [`projects/renovate.md`](../company-ai-strategy/projects/renovate.md): 依存関係管理システム全体像
+プロジェクトの一覧と、文書をどこに置くかの決まりは company-ai-strategy の [`company/README.md`](../company-ai-strategy/company/README.md) を参照。
+このリポの技術仕様の正は、このリポの README・CLAUDE.md・コード。
 
 ---
 
