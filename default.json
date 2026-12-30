@@ -33,6 +33,11 @@
       "minimumReleaseAgeBehaviour": "timestamp-optional"
     },
     {
+      "description": "package.json の overrides だけにある依存（脆弱性対策で入れた katex 等）は、範囲のまま lockfile だけ上げようとすると npm が EOVERRIDE（直接依存と衝突）で失敗し、ブランチが作られない。overrides の範囲そのものを書き換える",
+      "matchDepTypes": ["overrides"],
+      "rangeStrategy": "bump"
+    },
+    {
       "description": "GitHub Actions の更新はリポごとに1本の PR にまとめる。アクション1つにつき1本だと、表記の切り替え（# v6 → # v6.3.2）の月に1リポ最大8本になり、本数のぶん CI も走る",
       "matchManagers": ["github-actions"],
       "groupName": "GitHub Actions"
