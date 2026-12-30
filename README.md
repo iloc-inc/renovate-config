@@ -193,7 +193,9 @@ GitHubのセキュリティアドバイザリと連携し、脆弱性が検出�
 | digest解決の失敗 | dry-runログに `Could not determine new digest for update.` が出ていないか | 該当 datasource を `pinDigests: false` の対象に加える（[実例](#-サプライチェーン攻撃対策)） |
 | configが参照するシークレットがMend側に無い | dry-runが `init` フェーズで `Unknown secrets name` により中断していないか | Mend側でシークレットを再設定。未設定だと extract も lookup も一切走らず、**PRが出ないだけの静かな停止**になる。config で `{{ secrets.* }}` を外すときは **config を先に、Mend のシークレットを後に**消す |
 
-いずれも Dependency Dashboard には何も表示されず、CIも緑のままです。**「更新が来ないだけ」の障害は気づけない**ので、疑ったら必ず dry-run でログを見てください。
+| npm の `overrides` だけにある依存 | dry-run に `npm error code EOVERRIDE`（`Override for <pkg> conflicts with direct dependency`）。ダッシュボードの「Repository Problems」に `Branch not created because artifact update failed` | `default.json` で `matchDepTypes: ["overrides"]` を `rangeStrategy: "bump"` にしている（範囲のまま lockfile だけ上げると npm が衝突で失敗する） |
+
+`overrides` 以外は、Dependency Dashboard には何も表示されず、CIも緑のままです。**「更新が来ないだけ」の障害は気づけない**ので、疑ったら必ず dry-run でログを見てください。
 
 ```bash
 LOG_LEVEL=debug \
